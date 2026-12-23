@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8196f"/><stop offset="1" stop-color="#5e218f"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1224"/><stop offset="1" stop-color="#0d0812"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e9ee"/><stop offset="1" stop-color="#d9b8d0"/></linearGradient>
+</defs>
+<!-- hexagon, pointy top -->
+<polygon points="256,24 456,140 456,372 256,488 56,372 56,140" fill="url(#f)" stroke="url(#g)" stroke-width="16" stroke-linejoin="round"/>
+<!-- the letter C: an open ring, terminals at the right (angles -42 and +42 degrees) -->
+<path d="M322.5 161 A116 116 0 1 0 322.5 351" fill="none" stroke="url(#c)" stroke-width="44" stroke-linecap="butt"/>
+<!-- St Peter's cross (inverted): stem from the top end of the C to its bottom end, crossbar in the lower third -->
+<rect x="316" y="161" width="14" height="190" fill="#d4207e"/>
+<rect x="272" y="298" width="102" height="14" fill="#d4207e"/>
+</svg>

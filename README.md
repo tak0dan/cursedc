@@ -1,6 +1,8 @@
-# CursedC
+<p align="center"><img src="assets/cursedc-logo.svg" alt="CursedC logo: a hexagon with the letter C and an inverted cross between its ends" width="160"></p>
 
-A language definition and compiler front door meant to accept **HolyC, C and C++** in one program, so software written for any of them can be recompiled instead of rewritten. Licence: compiler and tools GPL-3.0-or-later (`COPYING`), runtime header `include/cursed.h` LGPL-3.0-or-later (`include/COPYING.LESSER`).
+# CursedC (CC)
+
+**CC** is the short name. A language definition and compiler front door meant to accept **HolyC, C and C++** in one program, so software written for any of them can be recompiled instead of rewritten. Licence: compiler and tools GPL-3.0-or-later (`COPYING`), runtime header `include/cursed.h` LGPL-3.0-or-later (`include/COPYING.LESSER`).
 
 **Honest status: milestone 1 prototype, one direction.** What exists is a HolyC-to-C translator for a documented subset (Python, no dependencies), a C runtime header, and tests. There is no C++ support, no C-to-HolyC back end, and no TempleOS native output yet. "Full compatibility" is the goal of the roadmap in `docs/cursedc-language.md`, not a property of this code.
 
