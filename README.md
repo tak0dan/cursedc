@@ -1,3 +1,5 @@
+[English](README.md) | [Українська](README.uk.md) | [Español](README.es.md) | [Français](README.fr.md)
+
 <p align="center"><img src="assets/cursedc-logo.svg" alt="CursedC logo: a hexagon with the letter C and an inverted cross between its ends" width="160"></p>
 
 # CursedC (CC)
