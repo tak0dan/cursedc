@@ -21,3 +21,11 @@ U0 LibcTestMain()
   free(p);
 }
 LibcTestMain;
+//Facts about the real compiler that CursedC's translator relies on (operator precedence table, %x case):
+U0 FactsMain()
+{
+  TPrint("prec %d %d %d %d %d\n",1+2<<3,6&3==2,5-1>>1,1|2^3,2<3<4);
+  TPrint("hex %x %X %08x\n",255,255,48879);
+  TPrint("xor %d %d\n",5^^0,0^^0);
+}
+FactsMain;

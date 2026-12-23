@@ -39,8 +39,8 @@ def tokenize(src):
     toks.append(("eof", "", line))
     return toks
 
-# binary levels, loosest first (TempleOS operator table: ` and shifts bind tightest, then * / %, &, ^, |, + -, relational, == !=, &&, ^^, ||)
-LEVELS = [["||"], ["^^"], ["&&"], ["==", "!="], ["<", ">", "<=", ">="], ["+", "-"], ["|"], ["^"], ["&"], ["*", "/", "%"], ["<<", ">>"], ["`"]]
+# binary levels, loosest first. Source: PREC_* and CInit.HC in the TinkerOS/TempleOS compiler: ` << >> (PREC_EXP), * / % (MUL), & (AND), ^ (XOR), | (OR), + - (ADD), < > <= >= (CMP), == != (CMP2), &&, ^^, ||, assignment
+LEVELS = [["||"], ["^^"], ["&&"], ["==", "!="], ["<", ">", "<=", ">="], ["+", "-"], ["|"], ["^"], ["&"], ["*", "/", "%"], ["<<", ">>", "`"]]
 ASSIGN = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="}
 FMT = re.compile(r"%([-+ 0#]*)(\d*)(?:\.(\d+))?([a-zA-Z%])")
 PRINTF = {"Print": 0, "StrPrint": 1}

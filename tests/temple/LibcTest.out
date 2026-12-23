@@ -1,6 +1,9 @@
 len 5 cmp 0 1
-hello-00042-FF 123456789012 n=27
+hello-00042-ff 123456789012 n=27
 trunc n=9
 abcd -17 1
 2 1
 qqqqqqq
+prec 17 1 5 1 1
+hex ff FF 0000beef
+xor 1 0
