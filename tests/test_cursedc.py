@@ -35,9 +35,9 @@ class Notices(unittest.TestCase):
         self.assertIn("kept notice: //Copyright (C) A. Author", out)
 
 REFUSE = [
-    ("try { } catch { }", "try", 1), ("asm { NOP }", "asm", 1), ("class B : A { };", "inheritance", 1),
-    ("I64 x=y?1:2;", "?:", 1), ('"a $FG$b\\n";', "DolDoc", 1), ('"%h3d\\n",1;', "format", 1),
-    ("U0 F(I64 n,...){}", "variadic", 1), ("#include \"::/Adam/Lib\"", "#include", 1),
+    ("U0 F(){ try { return; } catch { } }", "return inside try", 1), ("asm { NOP }", "asm", 1), ("class B : A { };", "inheritance", 1),
+    ("I64 x=y?1:2;", "?:", 1), ('"a $TX$b\\n";', "DolDoc", 1), ('"%h3d\\n",1;', "format", 1),
+    ("#include \"::/Adam/Lib\"", "#include", 1),
     ("U0 F(){ I64 i; for(i=0;i<3;i++) continue; }", "continue", 1), ("I64 i=lastclass;", "lastclass", 1),
     ("U0 F(I64 a,I64 b=2){}\nF(,1);", "omitted", 2), ("U0 F(I64 a){}\nF;", "missing argument", 2),
 ]

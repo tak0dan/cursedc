@@ -52,3 +52,16 @@ Free(p);
 "%d\n",sizeof(Vec);
 "%d\n",-7/2;
 "%d\n",(3.5*2)(I64);
+U0 Thrower(I64 n)
+{
+  if (n>1)
+    throw('X');
+  "no throw %d\n",n;
+}
+try {
+  Thrower(1);
+  Thrower(2);
+  "unreached\n";
+} catch {
+  "caught\n";
+}

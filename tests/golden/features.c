@@ -11,6 +11,11 @@ union Word {
   I64 all;
   U8 b[8];
 };
+I64 Scale(I64 v, I64 k, I64 off);
+U0 Hello(void);
+U0 Bump(Vec *v, I64 d);
+I64 Fact(I64 n);
+U0 Thrower(I64 n);
 I64 Scale(I64 v, I64 k, I64 off)
 {
   return ((v * k) + off);
@@ -34,6 +39,12 @@ Vec v;
 Word w;
 I64 i, sum = 0;
 U8 *p;
+U0 Thrower(I64 n)
+{
+  if (((n > 1)))
+    cursed_throw('X');
+  Print("no throw %lld\n", (long long)(n));
+}
 
 int main(void)
 {
@@ -59,5 +70,17 @@ int main(void)
   Print("%lld\n", (long long)(sizeof(Vec)));
   Print("%lld\n", (long long)(((-7) / 2)));
   Print("%lld\n", (long long)(((I64)((3.5 * 2)))));
+  { cursed_try_t cursed_t_; cursed_try_push(&cursed_t_);
+  if (!setjmp(cursed_t_.jb))
+    {
+      Thrower(1);
+      Thrower(2);
+      Print("unreached\n");
+    }
+  else
+    {
+      Print("caught\n");
+    }
+  cursed_try_pop(&cursed_t_); }
   return 0;
 }
