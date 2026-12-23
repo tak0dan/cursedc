@@ -50,5 +50,14 @@ class Refusals(unittest.TestCase):
                     translate(src)
                 self.assertIn(word, e.exception.msg); self.assertEqual(e.exception.line, line)
 
+class Conformance(unittest.TestCase):
+    """all HolyC files of the SunshineOS Temple payload and test repo: set CURSEDC_TEMPLE_TREE to the SunshineOS checkout"""
+    @unittest.skipUnless(os.environ.get("CURSEDC_TEMPLE_TREE"), "CURSEDC_TEMPLE_TREE not set")
+    def test_temple_payload_translates_and_compiles(self):
+        t = pathlib.Path(os.environ["CURSEDC_TEMPLE_TREE"])
+        sys.path.insert(0, str(ROOT / "tests"))
+        import conformance
+        self.assertEqual(conformance.main([str(t / "temple/payload"), str(t / "test/testrepo")]), 0)
+
 if __name__ == "__main__":
     unittest.main()
