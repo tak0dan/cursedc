@@ -39,7 +39,8 @@ def fmt_c2hc(node, s):
     return out
 
 class Conv:
-    def __init__(self, src):
+    def __init__(self, src, print_fn=None):
+        self.print_fn = print_fn
         self.defs, self.out = [], []
         self.structs = {}      # name -> {member: type}
         self.typedefs = {}     # name -> type
@@ -327,9 +328,14 @@ class Conv:
             if f == "printf":
                 if not args or not (isinstance(args[0], c_ast.Constant) and args[0].type == "string"): err(n, "printf needs a literal format")
                 rest = "".join("," + self.expr(a)[0] for a in args[1:])
+                if self.print_fn: return [f'{pad}{self.print_fn}("{self.strfix(fmt_c2hc(n, args[0].value[1:-1]))}"{rest});']
                 return [f'{pad}"{fmt_c2hc(n, args[0].value[1:-1]).replace(chr(36), "$$") if False else self.strfix(fmt_c2hc(n, args[0].value[1:-1]))}"{rest};']
-            if f == "puts": return [f'{pad}"{self.strfix(args[0].value[1:-1])}\\n";']
-            if f == "putchar": return [f"{pad}'' {self.expr(args[0])[0]};"]
+            if f == "puts":
+                if self.print_fn: return [f'{pad}{self.print_fn}("{self.strfix(args[0].value[1:-1])}\\n");']
+                return [f'{pad}"{self.strfix(args[0].value[1:-1])}\\n";']
+            if f == "putchar":
+                if self.print_fn: return [f'{pad}{self.print_fn}("%c", {self.expr(args[0])[0]});']
+                return [f"{pad}'' {self.expr(args[0])[0]};"]
         return [f"{pad}{self.expr(n)[0]};"]
 
     def strfix(self, s): return s.replace("$", "$$")
@@ -509,15 +515,17 @@ class Conv:
         for it in comp.block_items or []: r += self.stmt(it, 1, top=True)
         self.scopes.pop(); return r + ["}"]
 
-def translate(src):
-    return Conv(src).run()
+def translate(src, print_fn=None):
+    return Conv(src, print_fn).run()
 
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
+    pf = None
+    if a[:1] == ["--print"]: pf, a = a[1], a[2:]   # --print NAME: printf becomes NAME("fmt",...) (e.g. a function that also writes to a serial port)
     if len(a) != 1:
-        print("usage: python3 -m cursedc.c2hc FILE.c > FILE.HC", file=sys.stderr); return 2
+        print("usage: python3 -m cursedc.c2hc [--print NAME] FILE.c > FILE.HC", file=sys.stderr); return 2
     try:
-        sys.stdout.write(translate(open(a[0]).read()))
+        sys.stdout.write(translate(open(a[0]).read(), pf))
     except CursedError as e:
         print(f"{a[0]}:{e.line}: error: {e.msg}", file=sys.stderr); return 1
     return 0
