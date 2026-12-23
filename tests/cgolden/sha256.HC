@@ -23,7 +23,15 @@ static U0 sha256(U8 *msg, U64 len, U8 *hex)
   U32 S0;
   U32 mj;
   U32 t2;
-  U32 h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+  U32 h[8];
+  h[0] = 0x6a09e667;
+  h[1] = 0xbb67ae85;
+  h[2] = 0x3c6ef372;
+  h[3] = 0xa54ff53a;
+  h[4] = 0x510e527f;
+  h[5] = 0x9b05688c;
+  h[6] = 0x1f83d9ab;
+  h[7] = 0x5be0cd19;
   U8 block[128];
   U32 w[64];
   U64 total = ((((len + 8) / 64) + 1) * 64);
@@ -100,7 +108,10 @@ static U0 sha256(U8 *msg, U64 len, U8 *hex)
 I64 CMain()
 {
   U8 hex[65];
-  U8 *tests[3] = {"abc", "", "The quick brown fox jumps over the lazy dog"};
+  U8 *tests[3];
+  tests[0] = "abc";
+  tests[1] = "";
+  tests[2] = "The quick brown fox jumps over the lazy dog";
   I32 i;
   (i = 0);
   for (;(i < 3);(i++))

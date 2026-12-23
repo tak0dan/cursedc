@@ -409,17 +409,25 @@ class Conv:
         self.scopes[-1][name] = (t, use)
         new = use not in self.fn
         self.fn[use] = t
-        init = ""
+        init, elems = "", []
         if d.init is not None:
             if isinstance(d.init, c_ast.InitList):
                 if t[0] != "arr": err(d, "initialiser list for a non-array")
-                init = " = " + self.initlist(d.init, t)
+                # TempleOS does not accept {...} initialisers for stack arrays: assign the elements
+                elems = self.initassign(use, d.init, t)
             else:
                 init = " = " + self.expr(d.init)[0]
         if hoist:
             if new: self.hoisted.append(self.decl_str(t, use) + ";")
             return [f"{pad}{use}{init};"] if init else []
-        return [f"{pad}{self.decl_str(t, use)}{init};"] if new or True else []
+        return [f"{pad}{self.decl_str(t, use)}{init};"] + [pad + e for e in elems]
+
+    def initassign(self, target, il, t):
+        out = []
+        for i, e in enumerate(il.exprs):
+            if isinstance(e, c_ast.InitList): out += self.initassign(f"{target}[{i}]", e, t[1])
+            else: out.append(f"{target}[{i}] = {self.expr(e)[0]};")
+        return out
 
     def initlist(self, il, t):
         items = []
