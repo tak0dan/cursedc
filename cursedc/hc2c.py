@@ -16,7 +16,6 @@ REFUSE_KW = {
     "asm": "asm blocks are x86-64 Temple assembler; put the code behind a function the C host provides",
     "lastclass": "lastclass needs the compiler's parameter-type knowledge; pass the type name as a string",
     "continue": "HolyC has no continue; use goto or restructure the loop",
-    "goto": "goto/labels are not in the subset yet",
     "reg": "register placement modifiers are not translated",
 }
 PUNCT = ["<<=", ">>=", "...", "->", "++", "--", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "^^", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="]
@@ -292,6 +291,8 @@ class Translator:
         t = self.tok
         pad = "  " * ind
         k, v, line = t
+        if k == "id" and self.peek()[1] == ":" and self.peek()[0] == "p" and v not in ("default", "case"):
+            self.next(); self.next(); return [f"{pad[:-2] if len(pad) >= 2 else pad}{v}: ;"]
         if k == "chr" and v == "''":
             self.next(); e = self.assign()[0]; self.expect(";"); return [f'{pad}Print("%c", (int)({e}));']
         if k == "str" or k == "chr" and self.peek()[1] in (";", ","):
@@ -319,6 +320,8 @@ class Translator:
                 self.next(); names = [self.next()[1]]
                 while self.accept(","): names.append(self.next()[1])
                 self.expect(";"); return [f"{pad}(void){n};" for n in names]
+            if v == "goto":
+                self.next(); n = self.next()[1]; self.expect(";"); return [f"{pad}goto {n};"]
             if v == "throw":
                 self.next(); c = "0"
                 if self.accept("("): c = self.expr()[0]; self.expect(")")
@@ -336,8 +339,10 @@ class Translator:
                 self.next(); self.expect("("); self.scopes.append({})
                 init = ""
                 if self.is_type(): init = self.decl_text(); 
-                else:
+                elif not self.at(";"):
                     init = self.comma_expr(); self.expect(";")
+                else:
+                    self.next()
                 cond = "" if self.at(";") else self.expr()[0]; self.expect(";")
                 step = "" if self.at(")") else self.comma_expr(); self.expect(")")
                 r = [f"{pad}for ({init.rstrip(';')}; {cond}; {step})"] + self.body(ind)
