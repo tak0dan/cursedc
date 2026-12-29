@@ -1,0 +1,1 @@
+int main(void){ int i, j; for (i = 0, j = 1; i < 3; i++, j--) ; return j; }

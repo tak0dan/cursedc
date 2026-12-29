@@ -29,7 +29,7 @@ TEMPLE_FN(U0, PCIWriteU16);  TEMPLE_FN(U0, PCIWriteU32);  TEMPLE_FN(U0, PCIWrite
 TEMPLE_FN(U0, IntEntrySet);  TEMPLE_FN(U16, RandU16);  TEMPLE_FN(U32, RandU32);
 TEMPLE_FN(I64, Str2I64);  TEMPLE_FN(I64, StrICmp);  TEMPLE_FN(I64, StrNCmp);  TEMPLE_FN(I64, StrNICmp);
 TEMPLE_FN(U8 *, StrFind);  TEMPLE_FN(U8 *, StrFirstOcc);  TEMPLE_FN(U8 *, StrLastOcc);  TEMPLE_FN(U8 *, StrIMatch);
-TEMPLE_FN(U8 *, StrScan);  TEMPLE_FN(U8 *, StrPrintJoin);  TEMPLE_FN(U8 *, MStrPrint);  TEMPLE_FN(U0, StreamPrint);  TEMPLE_FN(U0, ExePrint);
+TEMPLE_FN(U8 *, StrScan);  TEMPLE_FN(U8 *, StrPrintJoin);  TEMPLE_FN(U8 *, MStrPrint);  TEMPLE_FN(U0, StreamPrint);  TEMPLE_FN(U0, ExePrint);  TEMPLE_FN(U0, ExePutS);
 TEMPLE_FN(I64, ToUpper);  TEMPLE_FN(U8, ScanCode2Char);
 TEMPLE_FN(U8 *, FileRead);  TEMPLE_FN(I64, FileWrite);  TEMPLE_FN(Bool, FileFind);  TEMPLE_FN(CDirEntry *, FilesFind);
 TEMPLE_FN(U0, DirTreeDel);  TEMPLE_FN(I64, Del);  TEMPLE_FN(U0, Type);

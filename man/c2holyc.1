@@ -1,0 +1,31 @@
+.TH C2HOLYC 1 "2026" "CursedC" "User Commands"
+.SH NAME
+c2holyc \- translate a subset of C into HolyC
+.SH SYNOPSIS
+.B c2holyc
+[\fB\-\-print\fR \fINAME\fR] \fIFILE.c\fR
+.SH DESCRIPTION
+Translates a documented subset of C (comments and the six basic headers accepted, no function pointers, floats, struct by value,
+conditional compilation) into HolyC for TempleOS. Arithmetic on integer types narrower than 64 bits is masked to the C width.
+.B main
+becomes
+.BR CMain ,
+called by a final
+.B CMain;
+line. The result is written to standard output once the whole file has been translated. The accepted subset and the exact
+diagnostics are listed in
+.IR docs/translators.md .
+.SH OPTIONS
+.TP
+.BI \-\-print " NAME"
+Translate printf, puts and putchar into calls of the HolyC function \fINAME\fR("fmt", ...) instead of HolyC string statements
+(for example a function that also writes to a serial port).
+.SH EXIT STATUS
+0 success; 1 the input is outside the subset or unreadable; 2 usage error.
+.SH DIAGNOSTICS
+.IB FILE : LINE : COL ": error: " MESSAGE
+on standard error.
+.SH SEE ALSO
+.BR holyc2c (1)
+.SH LICENSE
+GPL\-3.0\-or\-later.
