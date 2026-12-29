@@ -68,7 +68,7 @@ install: all
 # reproducible source tarball of the committed tree (what the PKGBUILD downloads as the release asset)
 dist:
 	@mkdir -p $(BUILD)
-	git archive --format=tar --prefix=cursedc-$(VERSION)/ HEAD | gzip -n -9 > $(BUILD)/cursedc-$(VERSION).tar.gz
+	git archive --format=tar --mtime=2026-01-01T00:00:00Z --prefix=cursedc-$(VERSION)/ HEAD^{tree} | gzip -n -9 > $(BUILD)/cursedc-$(VERSION).tar.gz
 	@sha256sum $(BUILD)/cursedc-$(VERSION).tar.gz
 
 clean:

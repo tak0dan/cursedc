@@ -1002,20 +1002,24 @@ char *c2hc_translate(CcCtx *c, const char *src, const char *print_fn) {
 
 #ifndef CC_NO_MAIN
 int c2hc_check_core(CcCtx *c, const char *src, const char *file);
-static int run(CcCtx *ctx, const char *file, const char *pf, int check) {
-  int rc = 0;
-  if (CC_TRY(ctx)) {
-    if (check) {
-      char *csrc = cc_read_file(ctx, file, NULL);
-      if (!csrc) { fprintf(stderr, "c2holyc: cannot read %s\n", file); return 1; }
-      return c2hc_check_core(ctx, csrc, file) ? 1 : 0;
-    }
-    char *src = cc_read_file(ctx, file, NULL);
-    if (!src) { fprintf(stderr, "c2holyc: cannot read %s\n", file); return 1; }
-    char *out = c2hc_translate(ctx, src, pf);
-    if (fputs(out, stdout) == EOF || fflush(stdout) == EOF) { fprintf(stderr, "c2holyc: write error\n"); rc = 1; }
-  } else {
-    fprintf(stderr, "%s:%d:%d: error: %s\n", file, ctx->eline, ctx->ecol ? ctx->ecol : 1, ctx->emsg);
+static struct { const char *file, *pf; int check; } job;   /* static: setjmp must not see changing locals */
+
+static int work(CcCtx *ctx) {
+  const char *file = job.file, *pf = job.pf;
+  int check = job.check;
+  char *src = cc_read_file(ctx, file, NULL);
+  if (!src) { fprintf(stderr, "c2holyc: cannot read %s\n", file); return 1; }
+  if (check) return c2hc_check_core(ctx, src, file) ? 1 : 0;
+  char *out = c2hc_translate(ctx, src, pf);
+  if (fputs(out, stdout) == EOF || fflush(stdout) == EOF) { fprintf(stderr, "c2holyc: write error\n"); return 1; }
+  return 0;
+}
+
+static int run(CcCtx *ctx) {
+  int rc;
+  if (CC_TRY(ctx)) rc = work(ctx);
+  else {
+    fprintf(stderr, "%s:%d:%d: error: %s\n", job.file, ctx->eline, ctx->ecol ? ctx->ecol : 1, ctx->emsg);
     rc = 1;
   }
   return rc;
@@ -1032,7 +1036,8 @@ int main(int argc, char **argv) {
   if (argc - a != 1) { fprintf(stderr, "usage: c2holyc [--print NAME | --check-core] FILE.c > FILE.HC\n"); return 2; }
   CcCtx ctx;
   cc_begin(&ctx, argv[a]);
-  int rc = run(&ctx, argv[a], pf, check);
+  job.file = argv[a]; job.pf = pf; job.check = check;
+  int rc = run(&ctx);
   cc_end(&ctx);
   return rc;
 }
