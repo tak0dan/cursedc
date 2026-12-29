@@ -908,6 +908,89 @@ static char *convert(CV *v, Unit *u) {
   return (char *)res;
 }
 
+
+/* ------------------------------------------------------------------ CursedC-core conformance (docs/CURSEDC-CORE.md) */
+typedef struct { int line, col; const char *msg; } Finding;
+typedef struct { CcCtx *c; CcVec found; } CoreCk;
+
+static void core_add(CoreCk *k, int line, int col, const char *fmt, ...) __attribute__((format(printf, 4, 5)));
+static void core_add(CoreCk *k, int line, int col, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  Finding *f = cc_alloc(k->c, sizeof *f);
+  f->line = line; f->col = col; f->msg = cc_vfmt(k->c, fmt, ap);
+  va_end(ap);
+  cc_vec_push(k->c, &k->found, f);
+}
+
+static const char *const CPP_ONLY[] = {"alignas", "alignof", "and", "and_eq", "asm", "bitand", "bitor", "bool", "catch", "char8_t", "char16_t", "char32_t",
+  "class", "compl", "concept", "const_cast", "consteval", "constexpr", "constinit", "co_await", "co_return", "co_yield", "decltype", "delete",
+  "dynamic_cast", "explicit", "export", "false", "friend", "mutable", "namespace", "new", "noexcept", "not", "not_eq", "nullptr", "operator", "or",
+  "or_eq", "private", "protected", "public", "reinterpret_cast", "requires", "static_assert", "static_cast", "template", "this", "thread_local",
+  "throw", "true", "try", "typeid", "typename", "using", "virtual", "wchar_t", "xor", "xor_eq", "final", "override", NULL};
+static const char *const HOLYC_RESERVED[] = {"U0", "I8", "U8", "I16", "U16", "I32", "U32", "I64", "U64", "F64", "Bool", "interrupt", "lock", "reg", "no_warn",
+  "lastclass", "TRUE", "FALSE", "ON", "OFF", "NULL", "Print", "StrPrint", "MAlloc", "CAlloc", "Free", "MemCpy", "MemSet", "StrLen", "StrCmp", "StrCpy",
+  "StrNew", "CMain", "start", "end", NULL};
+
+static void core_name(CoreCk *k, int line, int col, const char *n) {
+  if (!n || !*n) return;
+  if (in_list(n, CPP_ONLY)) core_add(k, line, col, "core: '%s' is a C++ keyword and cannot be an identifier", n);
+  else if (in_list(n, HOLYC_RESERVED)) core_add(k, line, col, "core: '%s' is reserved by HolyC / the CursedC runtime", n);
+  else if (strstr(n, "__") || (n[0] == '_' && isupper((unsigned char)n[1])) || !strncmp(n, "cursed_", 7))
+    core_add(k, line, col, "core: identifier '%s' is reserved (double underscore, underscore + capital, or cursed_ prefix)", n);
+}
+
+static void core_dt(CoreCk *k, DT *d);
+static void core_node(CoreCk *k, Node *n, int under_cast) {
+  if (!n) return;
+  switch (n->k) {
+    case N_ID: case N_LABEL: case N_GOTO: core_name(k, n->line, n->col, n->s); break;
+    case N_MEMBER: core_name(k, n->line, n->col, n->s); break;
+    case N_DECL: case N_TYPEDEF: core_name(k, n->line, n->col, n->s); break;
+    case N_CALL:
+      if (n->a && n->a->k == N_ID && (!strcmp(n->a->s, "malloc") || !strcmp(n->a->s, "calloc")) && !under_cast)
+        core_add(k, n->line, n->col, "core: the result of %s needs an explicit cast (C++ does not convert void * implicitly)", n->a->s);
+      break;
+    default: break;
+  }
+  if (n->dt) core_dt(k, n->dt);
+  core_node(k, n->a, n->k == N_CAST);
+  core_node(k, n->b, 0); core_node(k, n->c, 0); core_node(k, n->d, 0); core_node(k, n->bits, 0);
+  for (size_t i = 0; i < n->list.n; i++) core_node(k, n->list.v[i], 0);
+}
+static void core_dt(CoreCk *k, DT *d) {
+  for (; d; d = d->inner) {
+    if (d->name) core_name(k, d->line, d->col, d->name);
+    for (size_t i = 0; i < d->members.n; i++) core_node(k, d->members.v[i], 0);
+    for (size_t i = 0; i < d->params.n; i++) core_node(k, d->params.v[i], 0);
+    if (d->dim) core_node(k, d->dim, 0);
+  }
+}
+
+static int finding_cmp(const void *a, const void *b) {
+  const Finding *x = *(Finding *const *)a, *y = *(Finding *const *)b;
+  return x->line != y->line ? x->line - y->line : x->col - y->col;
+}
+
+/* prints every violation as FILE:LINE:COL: error: ...; returns how many; a translation failure counts as one */
+int c2hc_check_core(CcCtx *c, const char *src, const char *file) {
+  CoreCk k = {c, {0}};
+  Unit *u = c2hc_parse(c, src);
+  for (size_t i = 0; i < u->notes.n; i++) { Note *nt = u->notes.v[i]; core_add(&k, nt->line, nt->col, "core: %s", nt->msg); }
+  for (size_t i = 0; i < u->ext.n; i++) core_node(&k, u->ext.v[i], 0);
+  if (k.found.n) qsort(k.found.v, k.found.n, sizeof(void *), finding_cmp);
+  for (size_t i = 0; i < k.found.n; i++) {
+    Finding *f = k.found.v[i];
+    fprintf(stderr, "%s:%d:%d: error: %s\n", file, f->line, f->col ? f->col : 1, f->msg);
+  }
+  int n = (int)k.found.n;
+  if (!n) {   /* everything the translator refuses is outside the core too */
+    CV *v = cc_alloc(c, sizeof *v);
+    v->c = c; v->t_void = mkty(v, K_VOID); v->t_f = mkty(v, K_F);
+    (void)convert(v, u);
+  }
+  return n;
+}
+
 /* the translator proper; fails through cc_fail (see CC_TRY) */
 char *c2hc_translate(CcCtx *c, const char *src, const char *print_fn) {
   CV *v = cc_alloc(c, sizeof *v);
@@ -918,9 +1001,15 @@ char *c2hc_translate(CcCtx *c, const char *src, const char *print_fn) {
 }
 
 #ifndef CC_NO_MAIN
-static int run(CcCtx *ctx, const char *file, const char *pf) {
+int c2hc_check_core(CcCtx *c, const char *src, const char *file);
+static int run(CcCtx *ctx, const char *file, const char *pf, int check) {
   int rc = 0;
   if (CC_TRY(ctx)) {
+    if (check) {
+      char *csrc = cc_read_file(ctx, file, NULL);
+      if (!csrc) { fprintf(stderr, "c2holyc: cannot read %s\n", file); return 1; }
+      return c2hc_check_core(ctx, csrc, file) ? 1 : 0;
+    }
     char *src = cc_read_file(ctx, file, NULL);
     if (!src) { fprintf(stderr, "c2holyc: cannot read %s\n", file); return 1; }
     char *out = c2hc_translate(ctx, src, pf);
@@ -934,15 +1023,16 @@ static int run(CcCtx *ctx, const char *file, const char *pf) {
 
 int main(int argc, char **argv) {
   const char *pf = NULL;
-  int a = 1;
-  if (argc > 1 && !strcmp(argv[1], "--print")) {
-    if (argc < 3) { fprintf(stderr, "usage: c2holyc [--print NAME] FILE.c > FILE.HC\n"); return 2; }
+  int a = 1, check = 0;
+  if (argc > 1 && !strcmp(argv[1], "--check-core")) { check = 1; a = 2; }
+  else if (argc > 1 && !strcmp(argv[1], "--print")) {
+    if (argc < 3) { fprintf(stderr, "usage: c2holyc [--print NAME | --check-core] FILE.c > FILE.HC\n"); return 2; }
     pf = argv[2]; a = 3;
   }
-  if (argc - a != 1) { fprintf(stderr, "usage: c2holyc [--print NAME] FILE.c > FILE.HC\n"); return 2; }
+  if (argc - a != 1) { fprintf(stderr, "usage: c2holyc [--print NAME | --check-core] FILE.c > FILE.HC\n"); return 2; }
   CcCtx ctx;
   cc_begin(&ctx, argv[a]);
-  int rc = run(&ctx, argv[a], pf);
+  int rc = run(&ctx, argv[a], pf, check);
   cc_end(&ctx);
   return rc;
 }

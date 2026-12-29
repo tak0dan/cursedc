@@ -82,12 +82,33 @@ if [ -n "${CURSEDC_TEMPLE_TREE:-}" ]; then
   tail -1 "$T/conf"
 fi
 
-# 9. unified driver
+# 9. CursedC-core: conformance checker, the same source as C11 and as C++17 (-Werror), translation to HolyC and back
+for f in "$ROOT"/tests/core/*.c; do
+  n=$(basename "$f" .c)
+  "$C" --check-core "$f" 2> "$T/err" && ok || bad "core accepted: $n: $(head -2 "$T/err")"
+  $CC -std=c11 -Wall -Wextra -Werror "$f" -o "$T/$n.cc" 2> "$T/err" && "$T/$n.cc" > "$T/$n.o" && cmp -s "$T/$n.o" "${f%.c}.out" && ok || bad "core as C11: $n $(head -2 "$T/err")"
+  if command -v "${CXX:-c++}" > /dev/null; then
+    ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -x c++ "$f" -o "$T/$n.cxx" 2> "$T/err" && "$T/$n.cxx" > "$T/$n.o" && cmp -s "$T/$n.o" "${f%.c}.out" && ok || bad "core as C++17: $n $(head -2 "$T/err")"
+  fi
+  "$C" "$f" > "$T/$n.HC" 2> "$T/err" && "$H" "$T/$n.HC" > "$T/$n.rt.c" 2>> "$T/err" && $CC -std=gnu17 -fwrapv -w -I"$ROOT/include" "$T/$n.rt.c" -o "$T/$n.rt" -lm \
+    && "$T/$n.rt" > "$T/$n.o" && cmp -s "$T/$n.o" "${f%.c}.out" && ok || bad "core round trip C -> HolyC -> C: $n $(head -2 "$T/err")"
+done
+refuse_core() {
+  for f in "$ROOT"/tests/core/reject/*.c; do
+    read -r ln word < "${f%.c}.expect"
+    "$C" --check-core "$f" > /dev/null 2> "$T/err"; rc=$?
+    [ $rc -eq 1 ] && grep -Eq "^[^:]+:$ln:[0-9]+: error: " "$T/err" && grep -qF -- "$word" "$T/err" && ok || bad "core reject $(basename "$f"): rc=$rc $(head -1 "$T/err")"
+  done
+}
+refuse_core
+
+# 10. unified driver
 D=$B/cursedc
 "$D" --to c "$ROOT/tests/cases/precedence.HC" 2>&1 | cmp -s - "$ROOT/tests/golden/precedence.c" && ok || bad "cursedc HolyC to C"
 "$D" --to holyc "$ROOT/tests/ccases/lists.c" 2>&1 | cmp -s - "$ROOT/tests/cgolden/lists.HC" && ok || bad "cursedc C to HolyC"
 printf 'int f(){return 0;}\n' > "$T/x.cpp"; "$D" --to c "$T/x.cpp" > /dev/null 2> "$T/err"; [ $? -eq 1 ] && grep -q 'error: unsupported' "$T/err" && ok || bad "cursedc C++ refused"
 "$D" > /dev/null 2>&1; [ $? -eq 2 ] && ok || bad "cursedc usage"
+"$D" --check-core "$ROOT/tests/core/lists.c" && ok || bad "cursedc --check-core"
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

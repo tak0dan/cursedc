@@ -1,0 +1,6 @@
+[http://example.org/a/b] -> http | example.org | 0 | /a/b
+[https://example.org:8443/x?y=1] -> https | example.org | 8443 | /x?y=1
+[example.org] -> http | example.org | 0 | 
+[example.org:80] -> http | example.org | 80 | 
+[ftp://host] -> ftp | host | 0 | 
+[host:99/p] -> http | host | 99 | /p

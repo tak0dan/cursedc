@@ -46,7 +46,8 @@ struct Node {
   Node *bits;              /* DECL: bitfield width */
 };
 
-typedef struct { CcVec defs; CcVec ext; } Unit;   /* defs: "#define N V" lines in source order; ext: top level nodes */
+typedef struct { int line, col; const char *msg; } Note;   /* a construct the parser accepts but CursedC-core forbids */
+typedef struct { CcVec defs; CcVec ext; CcVec notes; } Unit;   /* defs: "#define N V" lines in source order; ext: top level nodes; notes: Note * */
 
 /* Parses src. Fails through cc_fail with line/col. */
 Unit *c2hc_parse(CcCtx *c, const char *src);

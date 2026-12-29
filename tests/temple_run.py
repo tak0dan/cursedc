@@ -11,19 +11,26 @@ TREE = pathlib.Path(os.environ["CURSEDC_TEMPLE_TREE"])
 sys.path.insert(0, str(TREE / "temple"))
 import redsea                      # noqa: E402  (RedSea CD builder of the Temple tree)
 
+CORE = ["lists", "urlparse"]
+
 def stage(d):
     d = pathlib.Path(d)
     shutil.copy(ROOT / "runtime/Libc.HC", d)
     for f in ("Drv.HC", "LibcTest.HC"): shutil.copy(ROOT / "tests/temple" / f, d)
     (d / "Sha.HC").write_text(subprocess.run([str(ROOT / "build/c2holyc"), "--print", "TPrint", str(ROOT / "tests/ccases/sha256.c")],
                                              capture_output=True, text=True, check=True).stdout)
-    (d / "Main.HC").write_text('#include "T:/Drv.HC"\n#include "T:/Libc.HC"\n#include "T:/Sha.HC"\n#include "T:/LibcTest.HC"\n')
+    main = '#include "T:/Drv.HC"\n#include "T:/Libc.HC"\n#include "T:/Sha.HC"\n#include "T:/LibcTest.HC"\n'
+    for n in CORE:   # CursedC-core samples (docs/CURSEDC-CORE.md): the same C file is also built as C11 and C++17 on the host
+        hc = subprocess.run([str(ROOT / "build/c2holyc"), "--print", "TPrint", str(ROOT / f"tests/core/{n}.c")], capture_output=True, text=True, check=True).stdout
+        (d / f"Core_{n}.HC").write_text(hc.replace("CMain", f"Core_{n}"))
+        main += f'#include "T:/Core_{n}.HC"\n'
+    (d / "Main.HC").write_text(main)
 
 def main(argv):
     opt = dict(zip(argv[::2], argv[1::2]))
     lock = opt.get("--lock", "/home/tak/shrimp-work/locks/vm.lock")
     shots = pathlib.Path(opt.get("--shots", ROOT / "tests/temple/shots")); shots.mkdir(parents=True, exist_ok=True)
-    expected = (ROOT / "tests/ccases/sha256.out").read_text() + (ROOT / "tests/temple/LibcTest.out").read_text()
+    expected = (ROOT / "tests/ccases/sha256.out").read_text() + (ROOT / "tests/temple/LibcTest.out").read_text() + "".join((ROOT / f"tests/core/{n}.out").read_text() for n in CORE)
     work = pathlib.Path(tempfile.mkdtemp(prefix="cursedc-temple-"))
     st = work / "stage"; st.mkdir(); stage(st)
     iso = work / "run.iso"; redsea.build(st, iso)

@@ -18,6 +18,17 @@ static const char *dialect_of(const char *f) {
 
 int main(int argc, char **argv) {
   const char *from = NULL, *to = NULL, *file = NULL;
+  if (argc == 3 && !strcmp(argv[1], "--check-core")) {   /* conformance to docs/CURSEDC-CORE.md */
+    char path[4096];
+    const char *slash = strrchr(argv[0], '/');
+    if (slash && (size_t)(slash - argv[0]) + 16 < sizeof path) {
+      snprintf(path, sizeof path, "%.*s/c2holyc", (int)(slash - argv[0]), argv[0]);
+      if (access(path, X_OK) == 0) execl(path, "c2holyc", "--check-core", argv[2], (char *)NULL);
+    }
+    execlp("c2holyc", "c2holyc", "--check-core", argv[2], (char *)NULL);
+    fprintf(stderr, "cursedc: cannot run c2holyc\n");
+    return 1;
+  }
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--to") && i + 1 < argc) to = argv[++i];
     else if (!strcmp(argv[i], "--from") && i + 1 < argc) from = argv[++i];
@@ -25,7 +36,7 @@ int main(int argc, char **argv) {
     else { to = NULL; break; }
   }
   if (!file || !to || (strcmp(to, "c") && strcmp(to, "holyc"))) {
-    fprintf(stderr, "usage: cursedc --to c|holyc [--from c|c++|holyc] FILE\n");
+    fprintf(stderr, "usage: cursedc --to c|holyc [--from c|c++|holyc] FILE | cursedc --check-core FILE\n");
     return 2;
   }
   if (!from) from = dialect_of(file);

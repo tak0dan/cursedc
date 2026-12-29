@@ -14,6 +14,7 @@ typedef struct {
   int depth;
   CcVec typedefs;
   Unit *u;
+  CcVec *notes;
 } P;
 
 /* ------------------------------------------------------------------ lexer + preprocessor-lite */
@@ -248,6 +249,11 @@ static DT *mkdt(P *p, DKind k, Tok *t) {
   return d;
 }
 
+static void note(P *p, Tok *t, const char *fmt, const char *a) {
+  Note *n = cc_alloc(p->c, sizeof *n);
+  n->line = t->line; n->col = t->col; n->msg = cc_fmt(p->c, fmt, a);
+  cc_vec_push(p->c, p->notes, n);
+}
 static int is_typedef_name(P *p, const char *s) {
   for (size_t i = 0; i < p->typedefs.n; i++) if (!strcmp(p->typedefs.v[i], s)) return 1;
   return 0;
@@ -330,9 +336,11 @@ static DT *parse_specs(P *p, int *storage, int allow_storage) {
     if (t->k != TK_ID) break;
     if (!strcmp(t->s, "typedef") || !strcmp(t->s, "static") || !strcmp(t->s, "extern") || !strcmp(t->s, "register") || !strcmp(t->s, "auto")) {
       if (!allow_storage) fail_at(p, t, "syntax error: storage class '%s' is not allowed here", t->s);
+      if (!strcmp(t->s, "register") || !strcmp(t->s, "auto")) note(p, t, "the keyword '%s' differs between C, C++ and HolyC", t->s);
       *storage |= !strcmp(t->s, "typedef") ? ST_TYPEDEF : !strcmp(t->s, "static") ? ST_STATIC : !strcmp(t->s, "extern") ? ST_EXTERN : ST_OTHER;
       next(p); continue;
     }
+    if (!strcmp(t->s, "restrict") || !strcmp(t->s, "inline") || !strcmp(t->s, "volatile")) note(p, t, "the keyword '%s' has different meanings in C and C++ (or none in HolyC)", t->s);
     if (!strcmp(t->s, "const") || !strcmp(t->s, "volatile") || !strcmp(t->s, "restrict") || !strcmp(t->s, "inline")) { next(p); continue; }
     if (!strcmp(t->s, "struct") || !strcmp(t->s, "union") || !strcmp(t->s, "enum")) {
       if (base || names.n) fail_at(p, t, "syntax error: unexpected '%s' in a declaration", t->s);
@@ -344,6 +352,7 @@ static DT *parse_specs(P *p, int *storage, int allow_storage) {
     int isw = 0;
     for (int i = 0; tw[i]; i++) if (!strcmp(t->s, tw[i])) isw = 1;
     if (isw) {
+      if (!strcmp(t->s, "_Bool") || !strcmp(t->s, "float")) note(p, t, "type '%s' is not common to C, C++ and HolyC (use int; double for floating point)", t->s);
       if (base) fail_at(p, t, "syntax error: unexpected '%s' in a declaration", t->s);
       cc_vec_push(p->c, &names, (void *)t->s); next(p); continue;
     }
@@ -801,7 +810,7 @@ Unit *c2hc_parse(CcCtx *c, const char *src) {
   L l = {c, src, strlen(src), 0, 1, 1, {0}, u, 1};
   lex(&l);
   P p = {0};
-  p.c = c; p.u = u; p.n = l.toks.n;
+  p.c = c; p.u = u; p.n = l.toks.n; p.notes = &u->notes;
   p.t = cc_alloc(c, p.n * sizeof *p.t);
   for (size_t i = 0; i < p.n; i++) p.t[i] = *(Tok *)l.toks.v[i];
   /* the names the converter pre-declares (stdint.h and friends) */
