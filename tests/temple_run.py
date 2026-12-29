@@ -1,6 +1,7 @@
 """Run translated programs on a stock TempleOS in QEMU and compare their serial output with the expected files.
 
-usage: CURSEDC_TEMPLE_TREE=<SunshineOS checkout> python3 tests/temple_run.py [--lock FILE] [--shots DIR]
+usage: make && CURSEDC_TEMPLE_TREE=<SunshineOS checkout> python3 tests/temple_run.py [--lock FILE] [--shots DIR]
+The program is translated by build/c2holyc. This runner is Python only because the Temple VM tooling (redsea.py, vm.py) is.
 Needs ~/.cache/temple-vm/clean.qcow2 (a clean TempleOS install, temple/INSTALL.md). The whole session runs under flock on the lock file.
 The program's output goes to the screen and to COM1 (see tests/temple/Drv.HC); COM1 is a file on the host, so the comparison is automatic.
 Screenshots are only evidence for a human."""
@@ -8,15 +9,14 @@ import fcntl, os, pathlib, shutil, subprocess, sys, tempfile, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TREE = pathlib.Path(os.environ["CURSEDC_TEMPLE_TREE"])
 sys.path.insert(0, str(TREE / "temple"))
-sys.path.insert(0, str(ROOT))
 import redsea                      # noqa: E402  (RedSea CD builder of the Temple tree)
-from cursedc import c2hc            # noqa: E402
 
 def stage(d):
     d = pathlib.Path(d)
     shutil.copy(ROOT / "runtime/Libc.HC", d)
     for f in ("Drv.HC", "LibcTest.HC"): shutil.copy(ROOT / "tests/temple" / f, d)
-    (d / "Sha.HC").write_text(c2hc.translate((ROOT / "tests/ccases/sha256.c").read_text(), "TPrint"))
+    (d / "Sha.HC").write_text(subprocess.run([str(ROOT / "build/c2holyc"), "--print", "TPrint", str(ROOT / "tests/ccases/sha256.c")],
+                                             capture_output=True, text=True, check=True).stdout)
     (d / "Main.HC").write_text('#include "T:/Drv.HC"\n#include "T:/Libc.HC"\n#include "T:/Sha.HC"\n#include "T:/LibcTest.HC"\n')
 
 def main(argv):

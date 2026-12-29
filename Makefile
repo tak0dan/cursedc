@@ -46,8 +46,8 @@ fuzz: fuzz-build
 	@mkdir -p build-fuzz/corpus_hc2c build-fuzz/corpus_c2hc
 	cp -n tests/cases/*.HC tests/mixed/*.HC tests/temple/*.HC build-fuzz/corpus_hc2c/ 2>/dev/null || true
 	cp -n tests/ccases/*.c tests/fuzz/seeds/*.c build-fuzz/corpus_c2hc/ 2>/dev/null || true
-	build-fuzz/fuzz_hc2c -max_total_time=$(FUZZ_SECONDS) -max_len=4096 -timeout=10 build-fuzz/corpus_hc2c
-	build-fuzz/fuzz_c2hc -max_total_time=$(FUZZ_SECONDS) -max_len=4096 -timeout=10 build-fuzz/corpus_c2hc
+	build-fuzz/fuzz_hc2c -dict=tests/fuzz/hc.dict -max_total_time=$(FUZZ_SECONDS) -max_len=4096 -timeout=10 build-fuzz/corpus_hc2c
+	build-fuzz/fuzz_c2hc -dict=tests/fuzz/c.dict -max_total_time=$(FUZZ_SECONDS) -max_len=4096 -timeout=10 build-fuzz/corpus_c2hc
 
 install: all
 	install -Dm755 $(BUILD)/holyc2c $(DESTDIR)$(BINDIR)/holyc2c

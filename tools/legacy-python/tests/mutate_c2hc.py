@@ -36,6 +36,7 @@ def pyrun(s):
 for k in range(n):
     s = mutate(random.choice(srcs))
     pk, pv = pyrun(s)
+    if pk == "ok": pv = pv.replace("for (;;)", "while (1)").replace("for (;;(", "for (;1;(")   # intentional: TempleOS rejects empty for parts
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as t: t.write(s)
     r = subprocess.run([bin, t.name], capture_output=True, text=True)
     if r.returncode not in (0, 1) or "Sanitizer" in r.stderr or "runtime error" in r.stderr:
@@ -45,8 +46,7 @@ for k in range(n):
     key = (pk, ck)
     if pk == "ok" and ck == "ok":
         if pv != r.stdout:
-            key = ("ok", "ok-DIFF"); 
-            if "for (;" not in pv: print("DIFF", t.name); mism.append(t.name); os.rename(t.name, t.name); continue
+            print("DIFF", t.name); mism.append(t.name); continue
     elif pk == "err" and ck == "err":
         if pv != cmsg: key = ("err", "err-msgdiff"); print("MSG", pv[:90], "|", cmsg[:90], t.name); continue
     elif pk == "ok" and ck == "err": print("C-ERR/PY-OK", t.name, cmsg[:100]); mism.append(t.name); continue
