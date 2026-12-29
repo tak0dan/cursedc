@@ -108,3 +108,5 @@ literals are concatenated. Numeric constants: decimal and hex integers with `u`/
 8. `typedef` inside a function gives a specific message; implicit-`int` function definitions (C89) are rejected (pycparser accepted them).
 9. Both tools limit nesting and memory (see above) instead of overflowing the stack.
 10. `holyc2c`: bytes >= 0x80 outside strings and comments are identifier characters (Python used Unicode `\w`); NUL bytes in input are rejected.
+11. `c2holyc`: member access through a pointer is emitted as `p->m` (Python emitted `p.m`); the TempleOS compiler rejects `.` on a pointer ("Invalid member"), found by the guest run of tests/core/lists.c.
+12. `c2holyc` emits `sizeof(Struct.member)` for `sizeof(p->member)`; `holyc2c` accepts that form (as `sizeof(((struct S *)0)->member)`). TempleOS rejects `sizeof(expr.member)`.

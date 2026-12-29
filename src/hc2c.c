@@ -406,7 +406,16 @@ static Ex unary_(T *x) {
   }
   if (t->k == T_ID && !strcmp(t->s, "sizeof")) {
     next(x); expect(x, "(");
-    if (is_type(x, 0)) { char *ty = type_name(x); expect(x, ")"); return mk(F("sizeof(%s)", ty), NULL); }
+    if (is_type(x, 0)) {
+      char *ty = type_name(x);
+      if (at(x, ".")) {   /* HolyC sizeof(Class.member) */
+        next(x);
+        const char *m = next(x)->s;
+        expect(x, ")");
+        return mk(F("sizeof(((%s *)0)->%s)", ty, m), NULL);
+      }
+      expect(x, ")"); return mk(F("sizeof(%s)", ty), NULL);
+    }
     Ex e = expr(x); expect(x, ")");
     return mk(F("sizeof(%s)", e.code), NULL);
   }

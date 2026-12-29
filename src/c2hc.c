@@ -498,6 +498,12 @@ static Ex expr_(CV *v, Node *n) {
       const char *op = n->s;
       if (!strcmp(op, "sizeof")) {
         if (n->a->k == N_TYPENAME) return mkex(cc_fmt(v->c, "sizeof(%s)", hcname(v, ty(v, n->a->dt))), t_int(v, 64, 0));
+        if (n->a->k == N_MEMBER) {   /* TempleOS wants sizeof(Class.member), not sizeof(expr.member) */
+          expr(v, n->a);   /* type-check the whole member expression */
+          Ty *bt = expr(v, n->a->a).t;
+          if (bt->k == K_PTR) bt = bt->el;
+          return mkex(cc_fmt(v->c, "sizeof(%s.%s)", bt->name, n->a->s), t_int(v, 64, 0));
+        }
         return mkex(cc_fmt(v->c, "sizeof(%s)", expr(v, n->a).c), t_int(v, 64, 0));
       }
       Ex a = expr(v, n->a);
@@ -540,7 +546,7 @@ static Ex expr_(CV *v, Node *n) {
       Ty *mt = NULL;
       if (st) for (size_t i = st->members.n; i-- > 0;) { NT *m = st->members.v[i]; if (!strcmp(m->name, n->s)) { mt = m->t; break; } }
       if (!mt) ERR(v, n, "struct %s has no member %s", base->name, n->s);
-      return mkex(cc_fmt(v->c, "%s.%s", a.c, n->s), mt);
+      return mkex(cc_fmt(v->c, a.t->k == K_PTR ? "%s->%s" : "%s.%s", a.c, n->s), mt);
     }
     case N_CALL: return call(v, n);
     case N_LABEL: case N_GOTO: ERR(v, n, "goto/labels in C source: restructure with loops and break (cursedc uses goto only for continue)");
