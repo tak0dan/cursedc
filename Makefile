@@ -15,7 +15,7 @@ HC2C_SRC = src/hc2c.c $(COMMON)
 C2HC_SRC = src/c2hc.c src/c2hc_parse.c $(COMMON)
 HDRS     = src/cc_common.h src/c2hc_parse.h
 
-all: $(BUILD)/holyc2c $(BUILD)/c2holyc
+all: $(BUILD)/holyc2c $(BUILD)/c2holyc $(BUILD)/cursedc
 
 $(BUILD)/holyc2c: $(HC2C_SRC) $(HDRS)
 	@mkdir -p $(BUILD)
@@ -24,6 +24,10 @@ $(BUILD)/holyc2c: $(HC2C_SRC) $(HDRS)
 $(BUILD)/c2holyc: $(C2HC_SRC) $(HDRS)
 	@mkdir -p $(BUILD)
 	$(CC) $(WARN) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $(C2HC_SRC)
+
+$(BUILD)/cursedc: src/cursedc.c
+	@mkdir -p $(BUILD)
+	$(CC) $(WARN) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ src/cursedc.c
 
 # sanitizer build of both tools in build-asan/
 SAN = -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
@@ -52,6 +56,7 @@ fuzz: fuzz-build
 install: all
 	install -Dm755 $(BUILD)/holyc2c $(DESTDIR)$(BINDIR)/holyc2c
 	install -Dm755 $(BUILD)/c2holyc $(DESTDIR)$(BINDIR)/c2holyc
+	install -Dm755 $(BUILD)/cursedc $(DESTDIR)$(BINDIR)/cursedc
 	install -Dm644 man/holyc2c.1 $(DESTDIR)$(MANDIR)/man1/holyc2c.1
 	install -Dm644 man/c2holyc.1 $(DESTDIR)$(MANDIR)/man1/c2holyc.1
 	install -Dm644 include/cursed.h $(DESTDIR)$(DATADIR)/include/cursed.h

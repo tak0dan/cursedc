@@ -82,5 +82,12 @@ if [ -n "${CURSEDC_TEMPLE_TREE:-}" ]; then
   tail -1 "$T/conf"
 fi
 
+# 9. unified driver
+D=$B/cursedc
+"$D" --to c "$ROOT/tests/cases/precedence.HC" 2>&1 | cmp -s - "$ROOT/tests/golden/precedence.c" && ok || bad "cursedc HolyC to C"
+"$D" --to holyc "$ROOT/tests/ccases/lists.c" 2>&1 | cmp -s - "$ROOT/tests/cgolden/lists.HC" && ok || bad "cursedc C to HolyC"
+printf 'int f(){return 0;}\n' > "$T/x.cpp"; "$D" --to c "$T/x.cpp" > /dev/null 2> "$T/err"; [ $? -eq 1 ] && grep -q 'error: unsupported' "$T/err" && ok || bad "cursedc C++ refused"
+"$D" > /dev/null 2>&1; [ $? -eq 2 ] && ok || bad "cursedc usage"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

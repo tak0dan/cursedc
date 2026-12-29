@@ -104,4 +104,4 @@ For every tier A feature: input in the dialect it comes from, golden output for 
 
 ## 7. Status
 
-Stage 1: implemented and measured (`docs/translators.md`). Stage 2: this document. Stage 3: not started in this change set.
+Stage 1: implemented and measured (`docs/translators.md`). Stage 2: this document. Stage 3: only the driver `cursedc --to c|holyc [--from ...]` exists (dispatches to `holyc2c`/`c2holyc`, refuses C++ with `unsupported`); the unified front end and tier A are not implemented.
