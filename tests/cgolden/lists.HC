@@ -7,8 +7,8 @@ class node
 static node * push(node *head, I32 v)
 {
   node *n = MAlloc(sizeof(node));
-  (n.value = v);
-  (n.next = head);
+  (n->value = v);
+  (n->next = head);
   return n;
 }
 static I32 count_primes(I32 limit)
@@ -68,15 +68,15 @@ I64 CMain()
   for (;(i <= 5);(i++))
     (l = push(l, (i * 10)));
   (p = l);
-  for (;p;(p = p.next))
-    (total += p.value);
+  for (;p;(p = p->next))
+    (total += p->value);
   "total %d primes %d\n",total,count_primes(100);
   "crc %x\n",crc32(("123456789")(U8 *), 9);
   "rev %d %d\n",str_rev_cmp("abc", "cba"),(str_rev_cmp("abc", "abc") != 0);
   "big %d\n",((((((big >> 38))&0xffffffff)^0x80000000)-0x80000000));
   while (l)
   {
-    (p = l.next);
+    (p = l->next);
     Free(l);
     (l = p);
   }
