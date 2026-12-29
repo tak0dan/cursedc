@@ -1,6 +1,7 @@
 import os, pathlib, subprocess, sys, tempfile, unittest
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+LEG = pathlib.Path(__file__).resolve().parent.parent   # tools/legacy-python
+ROOT = LEG.parents[1]                                   # repository root (tests/cases, include/ ...)
+sys.path.insert(0, str(LEG))
 from cursedc.hc2c import translate, CursedError
 CASES = sorted((ROOT / "tests/cases").glob("*.HC"))
 CC = ["gcc", "-fwrapv", "-Wall", "-Wextra", "-Wno-xor-used-as-pow", "-Wno-unused-parameter", "-Werror", f"-I{ROOT/'include'}"]
@@ -55,7 +56,7 @@ class Conformance(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("CURSEDC_TEMPLE_TREE"), "CURSEDC_TEMPLE_TREE not set")
     def test_temple_payload_translates_and_compiles(self):
         t = pathlib.Path(os.environ["CURSEDC_TEMPLE_TREE"])
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path.insert(0, str(LEG / "tests"))
         import conformance
         self.assertEqual(conformance.main([str(t / "temple/payload"), str(t / "test/testrepo")]), 0)
 

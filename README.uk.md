@@ -10,13 +10,14 @@
 
 ## Використання
 
-    python3 -m cursedc.hc2c prog.HC > prog.c                 # HolyC у C; оператори верхнього рівня стають main()
-    python3 -m cursedc.hc2c --lib game game.HC > game.c      # ...або game_init(), для зв'язування з кодом C
+    make                                                     # builds build/holyc2c and build/c2holyc (C11 compiler only; no Python)
+    holyc2c prog.HC > prog.c                 # HolyC у C; оператори верхнього рівня стають main()
+    holyc2c --lib game game.HC > game.c      # ...або game_init(), для зв'язування з кодом C
     gcc -fwrapv -Iinclude prog.c -o prog -lm
-    python3 -m cursedc.c2hc prog.c > Prog.HC                 # підмножина C у HolyC для TempleOS (потрібен pycparser)
-    python3 -m cursedc.c2hc --print TPrint prog.c            # printf стає TPrint(...) (tests/temple/Drv.HC пише на екран і COM1)
+    c2holyc prog.c > Prog.HC                 # підмножина C у HolyC для TempleOS
+    c2holyc --print TPrint prog.c            # printf стає TPrint(...) (tests/temple/Drv.HC пише на екран і COM1)
 
-Помилки називають файл, рядок і спосіб переписати: `prog.HC:12: error: 'goto' ...`.
+Помилки називають файл, рядок і спосіб переписати: `prog.HC:12:5: error: 'goto' ...`.
 
 ## HolyC у C: підтримується
 
@@ -30,7 +31,7 @@
 
 | Що | Результат |
 |---|---|
-| `python3 -m unittest tests.test_cursedc tests.test_c2hc` | 7 тестових методів (плюс перевірка відповідності корисного навантаження Temple, 28 файлів), усі проходять (еталонні файли C і HolyC, компіляція і запуск, змішаний двійковий файл C+HolyC, відмови, круговий шлях) |
+| `make check`, `make check-asan` (native shell runner, no Python) | 53 checks (golden C and HolyC files, compile and run, mixed C+HolyC binary, refusals with line and column, round trip, command line; plus, with the Temple tree, the 28-file Temple payload conformance with `CURSEDC_TEMPLE_TREE`), all pass, also under AddressSanitizer+UBSan; libFuzzer runs of both translators (`make fuzz`) found no crash. See `docs/translators.md` |
 | Відповідність корисного навантаження Temple (`CURSEDC_TEMPLE_TREE=<SunshineOS> ...`) | усі 28 файлів HolyC корисного навантаження Temple і тестового репозиторію транслюються в C і проходять `gcc -Wall -Wextra` відносно `include/temple_api.h` (лише синтаксис; змішування вказівників і цілих у HolyC дозволено з `-fpermissive` і набором `-Wno-*` у `tests/conformance.py`) |
 | Круговий шлях C, HolyC, C (3 програми: SHA-256, списки/CRC-32/решето, основи) | той самий stdout, що й в оригіналі C; SHA-256 і CRC-32 збігаються з незалежно відомими значеннями |
 | `tests/temple_run.py` на стандартній TempleOS V5.03 у QEMU | SHA-256, транслований із `tests/ccases/sha256.c`, виводить три правильні дайджести; функції `runtime/Libc.HC` і таблиця пріоритетів операторів дають очікувані значення. Вивід автоматично порівнюється через COM1; знімки екрана в `tests/temple/shots/` |

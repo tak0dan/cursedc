@@ -1,0 +1,33 @@
+.TH HOLYC2C 1 "2026" "CursedC" "User Commands"
+.SH NAME
+holyc2c \- translate HolyC source into C
+.SH SYNOPSIS
+.B holyc2c
+[\fB\-\-lib\fR \fINAME\fR] [\fB\-\-api\fR \fIHDR\fR] [\fB\-\-root\fR \fIDIR\fR] \fIFILE.HC\fR
+.SH DESCRIPTION
+Translates a documented subset of HolyC (the TempleOS language) into C that includes
+.IR cursed.h .
+The C text is written to standard output once the whole file has been translated. Top\-level statements become
+.BR main ()
+or, with \fB\-\-lib\fR, a function \fINAME\fR_init().
+Constructs outside the subset are refused with a rewrite hint; see
+.IR docs/translators.md .
+.SH OPTIONS
+.TP
+.BI \-\-lib " NAME"
+Put top\-level statements into \fINAME\fR_init() (non\-word characters become underscores) so the file links with C code.
+.TP
+.BI \-\-api " HDR"
+Temple mode: read the Temple API type names from the header \fIHDR\fR (normally temple_api.h).
+.TP
+.BI \-\-root " DIR"
+Temple mode: inline \fB#include "C:/X/Y"\fR from \fIDIR\fR/X/Y.HC (each file once) and emit temple_api.h instead of cursed.h.
+.SH EXIT STATUS
+0 success; 1 the input is outside the subset or unreadable; 2 usage error.
+.SH DIAGNOSTICS
+.IB FILE : LINE : COL ": error: " MESSAGE
+on standard error.
+.SH SEE ALSO
+.BR c2holyc (1)
+.SH LICENSE
+GPL\-3.0\-or\-later. The runtime header cursed.h is LGPL\-3.0\-or\-later.

@@ -10,13 +10,14 @@
 
 ## Utilisation
 
-    python3 -m cursedc.hc2c prog.HC > prog.c                 # HolyC vers C ; les instructions de niveau supérieur deviennent main()
-    python3 -m cursedc.hc2c --lib game game.HC > game.c      # ...ou game_init(), pour l'éditer avec du code C
+    make                                                     # builds build/holyc2c and build/c2holyc (C11 compiler only; no Python)
+    holyc2c prog.HC > prog.c                 # HolyC vers C ; les instructions de niveau supérieur deviennent main()
+    holyc2c --lib game game.HC > game.c      # ...ou game_init(), pour l'éditer avec du code C
     gcc -fwrapv -Iinclude prog.c -o prog -lm
-    python3 -m cursedc.c2hc prog.c > Prog.HC                 # sous-ensemble de C vers HolyC pour TempleOS (nécessite pycparser)
-    python3 -m cursedc.c2hc --print TPrint prog.c            # printf devient TPrint(...) (tests/temple/Drv.HC écrit à l'écran et sur COM1)
+    c2holyc prog.c > Prog.HC                 # sous-ensemble de C vers HolyC pour TempleOS
+    c2holyc --print TPrint prog.c            # printf devient TPrint(...) (tests/temple/Drv.HC écrit à l'écran et sur COM1)
 
-Les erreurs indiquent le fichier, la ligne et comment réécrire : `prog.HC:12: error: 'goto' ...`.
+Les erreurs indiquent le fichier, la ligne et comment réécrire : `prog.HC:12:5: error: 'goto' ...`.
 
 ## HolyC vers C : pris en charge
 
@@ -30,7 +31,7 @@ Fonctions, structures et unions (sans champs de bits), tableaux, pointeurs, `if/
 
 | Quoi | Résultat |
 |---|---|
-| `python3 -m unittest tests.test_cursedc tests.test_c2hc` | 7 méthodes de test (plus la conformité de la charge utile Temple, 28 fichiers), toutes réussissent (fichiers C et HolyC de référence, compilation et exécution, binaire mixte C+HolyC, refus, aller-retour) |
+| `make check`, `make check-asan` (native shell runner, no Python) | 53 checks (golden C and HolyC files, compile and run, mixed C+HolyC binary, refusals with line and column, round trip, command line; plus, with the Temple tree, the 28-file Temple payload conformance with `CURSEDC_TEMPLE_TREE`), all pass, also under AddressSanitizer+UBSan; libFuzzer runs of both translators (`make fuzz`) found no crash. See `docs/translators.md` |
 | Conformité de la charge utile Temple (`CURSEDC_TEMPLE_TREE=<SunshineOS> ...`) | les 28 fichiers HolyC de la charge utile Temple et du dépôt de test se traduisent en C et passent `gcc -Wall -Wextra` contre `include/temple_api.h` (syntaxe seulement ; le mélange pointeur/entier de HolyC est permis avec `-fpermissive` et l'ensemble `-Wno-*` de `tests/conformance.py`) |
 | Aller-retour C, HolyC, C (3 programmes : SHA-256, listes/CRC-32/crible, bases) | même sortie standard que le C d'origine ; SHA-256 et CRC-32 égalent des valeurs connues indépendamment |
 | `tests/temple_run.py` sur un TempleOS V5.03 standard sous QEMU | le SHA-256 traduit depuis `tests/ccases/sha256.c` affiche les trois condensats corrects ; les fonctions de `runtime/Libc.HC` et la table de précédence des opérateurs donnent les valeurs attendues. Sortie comparée automatiquement via COM1 ; captures dans `tests/temple/shots/` |

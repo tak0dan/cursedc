@@ -1,8 +1,9 @@
 """Translate every HolyC file of a Temple tree and compile the C with gcc -Werror against include/temple_api.h.
 usage: python3 tests/conformance.py PAYLOAD_DIR [TESTREPO_DIR]   (exit 1 if any file fails)"""
 import pathlib, re, subprocess, sys, tempfile
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+LEG = pathlib.Path(__file__).resolve().parent.parent   # tools/legacy-python
+ROOT = LEG.parents[1]                                   # repository root (tests/cases, include/ ...)
+sys.path.insert(0, str(LEG))
 from cursedc.hc2c import translate, inline_includes, CursedError
 
 # HolyC converts freely between pointer types, pointers and integers and compares signed with unsigned; C diagnoses all of that.

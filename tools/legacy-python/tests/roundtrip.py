@@ -1,7 +1,8 @@
 """C -> HolyC (c2hc) -> C (hc2c) -> gcc -> run; stdout must equal the original C program's stdout."""
 import pathlib, subprocess, sys, tempfile
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+LEG = pathlib.Path(__file__).resolve().parent.parent   # tools/legacy-python
+ROOT = LEG.parents[1]                                   # repository root (tests/cases, include/ ...)
+sys.path.insert(0, str(LEG))
 from cursedc import c2hc, hc2c
 CC = ["gcc", "-std=gnu17", "-fwrapv", "-w", f"-I{ROOT/'include'}"]
 

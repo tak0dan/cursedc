@@ -1,6 +1,7 @@
 import os, pathlib, sys, tempfile, unittest
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tests"))
+LEG = pathlib.Path(__file__).resolve().parent.parent   # tools/legacy-python
+ROOT = LEG.parents[1]                                   # repository root (tests/cases, include/ ...)
+sys.path.insert(0, str(LEG)); sys.path.insert(0, str(LEG / "tests"))
 import roundtrip
 from cursedc import c2hc
 from cursedc.hc2c import CursedError
