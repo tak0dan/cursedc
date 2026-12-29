@@ -11,6 +11,8 @@ The test suite compiles every file in `tests/core/` with `cc -std=c11 -Wall -Wex
 runs both, compares with the `.out` file, and runs C -> HolyC -> C. The checker is a necessary-condition filter; the two compilers
 are the oracle (it does not track `const`, so `char *p = "text"`, an error in C++, is only caught by the C++ compile).
 
+**Machine-checked** (checker or translator): headers, C++/HolyC names, `_Bool`/`float`, `inline register auto restrict volatile`, `malloc`/`calloc` casts, `?:`, comma, `goto`/labels, function pointers, struct by value, bit-fields, designated and struct initialisers, `static` locals, variadic definitions, octal/binary constants, function-like macros, `#if`. **Only the compilers catch**: use before declaration, `char *` to a string literal, unsequenced modifications, pointer arithmetic outside an array, and everything else UB-related (use `-fsanitize` on the host build).
+
 ## Rules and why
 
 | Area | Core rule | Reason (standards) |
